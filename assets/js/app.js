@@ -31,7 +31,7 @@ function setUrl(item, anchor = '') {
   history.replaceState(null, '', url);
 }
 function renderEditionBar() {
-  $('#edition-bar').innerHTML = editions.map(item => `<button type="button" class="edition-tab ${item.id === currentEdition.id ? 'active' : ''}" role="tab" aria-selected="${item.id === currentEdition.id}" data-edition="${esc(item.id)}"><span>${item.bulletinNumber}/${item.year}</span>${item.verificationStatus !== 'ověřeno' ? '<i aria-label="Čeká na ověření"></i>' : ''}</button>`).join('');
+  $('#edition-bar').innerHTML = editions.map(item => `<button type="button" class="edition-tab ${item.id === currentEdition.id ? 'active' : ''}" role="tab" aria-selected="${item.id === currentEdition.id}" data-edition="${esc(item.id)}"><span>${item.bulletinNumber}/${item.year}</span>${item.status === 'aktualni' ? '<span class="edition-current-badge">aktuální</span>' : ''}${item.verificationStatus !== 'ověřeno' ? '<i aria-label="Čeká na ověření"></i>' : ''}</button>`).join('');
   $('#edition-bar').querySelectorAll('[data-edition]').forEach(button => button.addEventListener('click', () => selectEdition(button.dataset.edition)));
 }
 function renderEditionMetadata(item) {
@@ -223,7 +223,7 @@ function renderMarkdown(value) {
 function renderMethods(editionId, targetType, targetId) {
   const entries = NSESSSData.publishedMethods(knowledge, editionId, targetType, targetId);
   if (!entries.length) return '';
-  return `<section class="methodology"><div class="layer-label"><span>Přímo navázaná metodika</span></div>${entries.map(entry => `<article class="method-record"><div class="method-type">${esc(entry.type)}${entry.author ? ` · ${esc(entry.author)}` : ''}</div><h4>${esc(entry.title)}</h4><div class="method-body">${renderMarkdown(entry.body?.value || '')}</div>${entry.updatedAt ? `<div class="method-meta">Aktualizováno ${dateLabel(entry.updatedAt)}${entry.validTo ? ` · Platí do ${dateLabel(entry.validTo)}` : ''}</div>` : ''}${(entry.references || []).length ? `<ul class="method-references">${entry.references.map(reference => `<li>${safeHref(reference.url) ? `<a href="${safeHref(reference.url)}" target="_blank" rel="noopener noreferrer">${esc(reference.title || reference.citation || reference.url)} ↗</a>` : esc(reference.title || reference.citation || 'Zdroj')}</li>`).join('')}</ul>` : ''}</article>`).join('')}</section>`;
+  return `<section class="methodology"><div class="layer-label"><span>Přímo navázaná metodika</span></div>${entries.map(entry => `<article class="method-record" data-report-method="${esc(entry.id)}"><div class="method-type">${esc(entry.type)}${entry.author ? ` · ${esc(entry.author)}` : ''}</div><h4>${esc(entry.title)}</h4><div class="method-body">${renderMarkdown(entry.body?.value || '')}</div>${entry.updatedAt ? `<div class="method-meta">Aktualizováno ${dateLabel(entry.updatedAt)}${entry.validTo ? ` · Platí do ${dateLabel(entry.validTo)}` : ''}</div>` : ''}${(entry.references || []).length ? `<ul class="method-references">${entry.references.map(reference => `<li>${safeHref(reference.url) ? `<a href="${safeHref(reference.url)}" target="_blank" rel="noopener noreferrer">${esc(reference.title || reference.citation || reference.url)} ↗</a>` : esc(reference.title || reference.citation || 'Zdroj')}</li>`).join('')}</ul>` : ''}</article>`).join('')}</section>`;
 }
 function renderMetadataLinks(editionId, targetType, targetId) {
   const entries = (knowledge.metadata?.metadata || []).filter(item => (item.targets || []).some(target => target.editionId === editionId && target.targetType === targetType && target.targetId === targetId));
@@ -371,6 +371,7 @@ function renderDocument(content) {
   const publicationNote = notice ? `<section class="publication-notice"><div class="eyebrow muted">${esc(notice.issueLabel)}</div><h2>${esc(notice.title)}</h2>${(notice.paragraphs || []).map(paragraph => `<p>${esc(paragraph)}</p>`).join('')}</section>` : (content.publicationNote ? `<aside class="source-note publication-note"><strong>${esc(content.publicationNote.title)}</strong><p>${esc(content.publicationNote.text)}</p></aside>` : '');
   const documentTitle = notice ? '' : `<h2>${esc(currentEdition.title)}</h2>`;
   $('#doc-content').innerHTML = `<div class="document-intro">${notice ? '' : `<div class="eyebrow muted">Normativní vrstva · Věstník ${versionLabel(currentEdition)}</div>`}${documentTitle}${importNotice}${publicationNote}</div>${renderRevisionSummary(content.changeSummary)}${(content.chapters || []).map(item => renderGenericElement(item)).join('')}${elements.map(item => renderGenericElement(item)).join('')}${renderAttachments(appendices)}`;
+  window.NSESSSReports?.decorate(allSearchNodes(content), currentEdition.id);
   setupChapterControls();
   setupRequirementReferences();
   observeActiveNode();
