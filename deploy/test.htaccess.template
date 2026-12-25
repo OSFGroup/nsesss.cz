@@ -1,0 +1,13 @@
+# Testovací konfigurace. Přihlášení spravuje hosting v nadřazeném adresáři.
+Options -Indexes
+RewriteEngine On
+RewriteRule (^|/)(\.git|\.env|\.ht[^/]*|\.svn)(/|$) - [F,L]
+
+<FilesMatch "^\.(?!well-known)">
+    Require all denied
+</FilesMatch>
+
+Header always set X-Robots-Tag "noindex, nofollow, noarchive"
+Header always set Cache-Control "no-cache, no-store, must-revalidate, private"
+Header always set Pragma "no-cache"
+Header always set Expires "0"

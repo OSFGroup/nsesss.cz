@@ -8,14 +8,14 @@ Originální PDF `2017-57_VMV.pdf` je uloženo beze změny v `pdf/source/vestnik
 
 - 11 kapitol a 32 podkapitol.
 - 405 číslovaných záznamů požadavků, 0 nečíslovaných; 0 zrušených a 405 aktivních.
-- 6 příloh evidovaných jako metadata; samostatné soubory příloh nebyly dodány.
+- 6 hlavních příloh; k dispozici je 12 samostatných PDF souborů (1A–1F, 2–5 a 6A–6B). Každý soubor je připojen k příslušné hlavní příloze.
 - Definice v kapitole 1 nejsou zatím ve výstupu rozdělené do samostatných datových záznamů.
 
 ## Extrakce a nevyřešené kontroly
 
-První pokus přes PDFPlumber chybně spojoval slova. Data byla znovu vytvořena z textové vrstvy pomocí Poppler `pdftotext -layout`, která zachovává mezery a pořadí textu lépe. Pravý sloupec tabulek obsahuje stará čísla požadavků a poznámky ke změnám; 102 osamocených útržků „no“ ze zalomeného označení „upraveno“ bylo odstraněno z těla textu. Záměrné řádkové zlomy zůstaly v textu jako odstavcové oddělovače, proto je nutná kontrola seznamů a odstavců proti originálu. Automatický převod nezachoval spolehlivě tučné a kurzívní řezy. Neproběhlo úplné vizuální porovnání všech 73 stran.
+Pravý sloupec tabulek obsahuje stará čísla požadavků a poznámky ke změnám. Při vykreslení se zalomení řádků PDF zobrazují jako mezery; původní značky seznamů se vkládají na samostatný řádek. U požadavků 2.1.6 a 2.1.7 byly odstraněny osamocené značky „D“ z pravého sloupce tabulky. Typografické poznámky v požadavcích 2.1.16 a 2.1.30 jsou zobrazeny jako interní doplňující komentáře. Byla ověřena sazba příslušných zdrojových stran; úplné vizuální porovnání všech 73 stran neproběhlo. Text zůstává označen jako čekající na vizuální kontrolu.
 
-Známá automatická kontrolní odchylka: odkaz `6.6.11` v požadavku `2.4.11` nemá odpovídající požadavek v importované struktuře; je potřeba ověřit, zda jde o původní odkaz na starší číslování. Obsah požadavků zůstává označen jako čekající na vizuální kontrolu.
+Známá automatická kontrolní odchylka: odkaz `6.6.11` v požadavku `2.4.11` nemá odpovídající požadavek v importované struktuře; je potřeba ověřit, zda jde o původní odkaz na starší číslování. Požadavek `2.1.33` odkazuje na přílohu 9, ale dodané podklady obsahují pouze hlavní přílohy 1–6 a jejich uvedené části. Cíl odkazu proto nebyl vytvořen jako neověřená příloha a čeká na doplnění zdroje.
 
 ## Přílohy
 
@@ -26,4 +26,4 @@ Známá automatická kontrolní odchylka: odkaz `6.6.11` v požadavku `2.4.11` n
 5. Schéma XML pro export a import spisového a skartačního plánu.
 6. Schéma XML pro export a import transakčního protokolu.
 
-Originální PDF zůstalo nezměněné. Přílohy jsou zatím pouze evidované, jejich samostatný obsah nebyl importován.
+Originální PDF a všech 12 dodaných PDF příloh zůstaly beze změny. Přílohy jsou zpřístupněny v integrované čtečce; jejich obsah nebyl přepisován do dat standardu.

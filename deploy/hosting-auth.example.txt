@@ -1,0 +1,9 @@
+# Příklad pro hostingem spravovaný www/subdom/.htaccess, MIMO Git deploy.
+# Zachovejte existující pravidla VEDOS a ostatních subdomén.
+# Nahraďte ID a ověřte skutečnou absolutní cestu k souboru s hashem.
+<If "%{HTTP_HOST} == 'test.nsesss.cz' || %{REQUEST_URI} =~ m#^/subdom/test(?:/|$)#">
+    AuthType Basic
+    AuthName "NSESSS.cz test"
+    AuthUserFile /data/web/virtuals/ID/virtual/.htpasswd-nsesss-test
+    Require valid-user
+</If>

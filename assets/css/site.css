@@ -121,6 +121,10 @@
 .reader-home .appendix-file-link>span{flex:1;color:#405c6b;font-size:12px}
 .reader-home .appendix-open,.reader-home .appendix-download{color:#376e89;font-size:11px;text-decoration:none}
 .reader-home .appendix-open:hover,.reader-home .appendix-download:hover{text-decoration:underline}
+.reader-home .doc-content{width:min(100%,1120px)}
+.reader-home .document-intro>p{max-width:none}
+.reader-home[data-edition="vestnik-57-2017"] .doc-content .standard-section p,.reader-home[data-edition="vestnik-57-2017"] .doc-content .requirement>p{white-space:normal}
+.reader-home .source-list-marker{display:inline-block;min-width:2.1em;margin-left:12px;font-variant-numeric:tabular-nums}
 .appendix-reader{background:#f7f9fa;color:var(--ink)}
 .appendix-reader-head{height:62px;padding:0 clamp(16px,5vw,70px);display:flex;align-items:center;gap:25px;background:linear-gradient(112deg,#0d2136,#143d59);color:#fff}
 .appendix-back{color:#c6d6dd;font-size:12px;text-decoration:none}
@@ -224,3 +228,27 @@
 .legal-meta dd a:hover{text-decoration:underline}
 @media(max-width:700px){.edition-info[open] .legal-meta{display:block}.edition-info[open] .legal-meta>div{display:grid}.edition-info[open] .source-links{display:grid}}
 .publication-notice{margin:0 0 24px;padding:0 0 20px;border-bottom:1px solid var(--line);color:#445a6b}.publication-notice .eyebrow{margin-bottom:7px}.publication-notice h2{max-width:900px;margin:0 0 14px;color:var(--navy);font-size:clamp(21px,2.1vw,28px);line-height:1.28;font-weight:600}.publication-notice p{max-width:980px;margin:0 0 11px;font-size:13px;line-height:1.65}.publication-notice p:last-child{margin-bottom:0}
+
+.source-figure {
+  margin: 1.5rem 0;
+  max-width: 46rem;
+}
+.source-figure img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.source-figure figcaption {
+  margin-top: .5rem;
+  color: var(--muted, #526675);
+  font-size: .85rem;
+}
+
+.table-scroll caption {
+  text-align: left;
+  font-weight: 600;
+  padding: .6rem 0;
+}
+.source-table-notes {
+  margin-top: 1.25rem;
+}

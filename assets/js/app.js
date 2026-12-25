@@ -5,6 +5,7 @@ let currentEdition;
 let currentContent;
 let knowledge;
 let requirementIndex = new Map();
+let chapterIndex = new Map();
 let referenceTooltip;
 let referenceEventsReady = false;
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -125,17 +126,53 @@ function renderInlineReferences(value) {
     html += esc(match[2].slice(numberCursor));
     cursor = match.index + match[0].length;
   }
-  return html + esc(String(value || '').slice(cursor));
+  html += esc(String(value || '').slice(cursor));
+  if (currentEdition?.id !== 'vestnik-57-2017') return html;
+  const chapterPattern = /\b(kapitol(?:a|y|e|u|ou)\s+)(\d+(?:\.\d+)*)/gi;
+  let chapterCursor = 0;
+  let chapterHtml = '';
+  for (const match of html.matchAll(chapterPattern)) {
+    chapterHtml += html.slice(chapterCursor, match.index);
+    const target = chapterIndex.get(match[2]);
+    chapterHtml += target ? `${match[1]}<a class="internal-requirement-link" href="#${encodeURIComponent(target.id)}" title="Kapitola ${esc(match[2])}">${esc(match[2])}</a>` : match[0];
+    chapterCursor = match.index + match[0].length;
+  }
+  return chapterHtml + html.slice(chapterCursor);
 }
 function renderFormattedText(node, type = '') {
-  const runs = node.textRuns?.length ? node.textRuns : [{ text: node.text || '', bold: false, italic: false }];
+  const sourceText = String(node.text || '');
+  const runs = node.textRuns?.length ? node.textRuns.map(run => ({ ...run })) : [{ text: sourceText, bold: false, italic: false }];
+  if (currentEdition?.id === 'vestnik-57-2017') {
+    // PDF font runs can omit line breaks at their boundaries. Put the exact
+    // intervening source characters back into the following styled run.
+    let sourceCursor = 0;
+    for (const run of runs) {
+      const position = sourceText.indexOf(run.text, sourceCursor);
+      if (position < 0) continue;
+      if (position > sourceCursor) run.text = sourceText.slice(sourceCursor, position) + run.text;
+      sourceCursor = position + run.text.length;
+    }
+    if (sourceCursor < sourceText.length && runs.length) runs[runs.length - 1].text += sourceText.slice(sourceCursor);
+  }
   const breaks = (node.textLayout?.breaks || [])
     .filter(item => ['list-group', 'page-break'].includes(item.kind) && Number.isInteger(item.offset))
     .map(item => item.offset).filter((offset, index, values) => values.indexOf(offset) === index).sort((a, b) => a - b);
   let absolute = 0;
   let breakIndex = 0;
   const renderPart = (text, run) => {
-    let value = renderInlineReferences(text);
+    let value = '';
+    if (['vestnik-57-2017', 'vestnik-64-2012'].includes(currentEdition?.id)) {
+      const pattern = /\n+[ \t]*([a-z]\)|\d+[.)])(?=[ \t])/gi;
+      let cursor = 0;
+      for (const match of text.matchAll(pattern)) {
+        value += renderInlineReferences(text.slice(cursor, match.index).replace(/\n+/g, ' '));
+        value += `<br><span class="source-list-marker">${esc(match[1])}</span> `;
+        cursor = match.index + match[0].length;
+      }
+      value += renderInlineReferences(text.slice(cursor).replace(/\n+/g, ' '));
+    } else {
+      value = renderInlineReferences(text);
+    }
     if (run.italic) value = `<em>${value}</em>`;
     if (run.bold) value = `<strong>${value}</strong>`;
     const note = type === 'requirement' && /^(?:Poznámka|Poznámky|Upozornění)(?:\b|\s*[:—-])/i.test(text.trim());
@@ -158,8 +195,7 @@ function renderFormattedText(node, type = '') {
     const previousText = runIndex > 0 ? runs[runIndex - 1].text : '';
     const isSupplementaryComment = type === 'requirement'
       && run.italic
-      && runIndex > 0
-      && /\n\s*$/.test(previousText);
+      && ((runIndex > 0 && /\n\s*$/.test(previousText)) || /^\n/.test(run.text));
     return isSupplementaryComment
       ? `<span class="supplementary-comment" role="note">${html}</span>`
       : html;
@@ -243,10 +279,20 @@ function renderGenericElement(node, depth = 1) {
     return `<aside class="source-note standard-informative-text" id="${esc(node.id)}"><p>${renderFormattedText(node, type)}</p></aside>`;
   }
   const children = (node.children || []).map(child => renderGenericElement({ ...child, targetType: child.targetType || child.type || 'chapter-section' }, depth + 1)).join('');
+  const table = node.sourceTable;
+  const tableGroups = table?.groups?.length
+    ? `<tr><th scope="col" rowspan="2">${esc(table.columns[0])}</th>${table.groups.map(([label, span]) => `<th scope="colgroup" colspan="${Number(span)}">${esc(label)}</th>`).join('')}</tr>`
+    : '';
+  const sourceTable = table?.columns && table?.rows
+    ? `<div class="table-scroll"><table>${table.caption ? `<caption>${esc(table.caption)}</caption>` : ''}<thead>${tableGroups}<tr>${(tableGroups ? table.columns.slice(1) : table.columns).map(column => `<th scope="col">${esc(column)}</th>`).join('')}</tr></thead><tbody>${table.rows.map(row => `<tr>${row.map((cell, index) => table.rowHeaders && index === 0 ? `<th scope="row">${esc(cell)}</th>` : `<td>${esc(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+    : '';
+  const afterTable = node.afterTable
+    ? `<div class="source-table-notes"><h4>Legenda k matici</h4><p>${renderFormattedText({ text: node.afterTable.replace(/^Legenda k matici\s*/, '') }, type)}</p></div>`
+    : '';
   const rows = Array.isArray(node.rows) && node.rows.length
     ? `<div class="table-scroll"><table><thead><tr><th scope="col">Číslo</th><th scope="col">Název</th><th scope="col">Poznámka</th></tr></thead><tbody>${node.rows.map(row => `<tr><th scope="row"><a href="#${encodeURIComponent(row.appendixId || '')}">${esc(row.number)}</a></th><td><a href="#${encodeURIComponent(row.appendixId || '')}">${esc(row.title)}</a></td><td>${esc(row.note)}</td></tr>`).join('')}</tbody></table></div>`
     : '';
-  if (type === 'requirement') return `<article class="requirement" id="${esc(node.id)}"><div class="requirement-label">Požadavek ${esc(number)}<a class="anchor-link" href="#${encodeURIComponent(node.id)}" aria-label="Přímý odkaz na požadavek">¶</a></div>${text ? `<p class="requirement-text">${renderFormattedText(node, type)}</p>` : ''}${extra}${children}</article>`;
+  if (type === 'requirement') return `<article class="requirement" id="${esc(node.id)}"><div class="requirement-label">Požadavek ${esc(number)}${node.recommendationMark === 'D' ? ' · D' : ''}<a class="anchor-link" href="#${encodeURIComponent(node.id)}" aria-label="Přímý odkaz na požadavek">¶</a></div>${text ? `<p class="requirement-text">${renderFormattedText(node, type)}</p>` : ''}${extra}${children}</article>`;
   if (type === 'appendix') return `<article class="appendix" id="${esc(node.id)}"><span class="requirement-label">Příloha ${esc(number)}</span><h3>${esc(title)}</h3>${extra}${children}</article>`;
   if (type === 'appendix-table' && Array.isArray(node.rows) && node.rows.length) {
     const columns = node.columns || Object.keys(node.rows[0]);
@@ -256,11 +302,15 @@ function renderGenericElement(node, depth = 1) {
   const heading = `${number ? `${esc(number)} ` : ''}${esc(title)}`;
   const headingContent = node.titleStyle?.bold && node.titleStyle?.italic ? `<strong><em>${heading}</em></strong>` : node.titleStyle?.bold ? `<strong>${heading}</strong>` : node.titleStyle?.italic ? `<em>${heading}</em>` : heading;
   const body = text ? `<p>${renderFormattedText(node, type)}</p>` : '';
+  const figures = (node.sourceFigures || []).map(figure => {
+    const src = safeHref(figure.src);
+    return src ? `<figure class="source-figure"><img src="${esc(src)}" alt="${esc(figure.caption)}" loading="lazy"><figcaption>${esc(figure.caption)} · PDF, s. ${esc(figure.page)}</figcaption></figure>` : '';
+  }).join('');
   if (type === 'chapter') {
     const expanded = number !== '1';
-    return `<details class="standard-section chapter-collapsible ${number === '1' ? 'collapsible-basics' : ''}" id="${esc(node.id)}" data-chapter-key="${esc(node.id)}" ${expanded ? 'open' : ''}><summary class="chapter-summary"><span class="chapter-heading">${headingContent}</span><span class="chapter-toggle-label">${expanded ? 'Skrýt obsah' : 'Rozbalit'}</span></summary><div class="basics-body">${body}${rows}${renderTechnicalText(node.sourceText || node.code)}${extra}${children}</div></details>`;
+    return `<details class="standard-section chapter-collapsible ${number === '1' ? 'collapsible-basics' : ''}" id="${esc(node.id)}" data-chapter-key="${esc(node.id)}" ${expanded ? 'open' : ''}><summary class="chapter-summary"><span class="chapter-heading">${headingContent}</span><span class="chapter-toggle-label">${expanded ? 'Skrýt obsah' : 'Rozbalit'}</span></summary><div class="basics-body">${body}${figures}${rows}${renderTechnicalText(node.sourceText || node.code)}${extra}${children}</div></details>`;
   }
-  return `<section class="standard-section ${technical ? 'technical-section' : ''}" id="${esc(node.id)}"><div class="eyebrow">${esc(elementLabel(node))}${number ? ` · ${esc(number)}` : ''}</div><h${Math.min(depth + 1, 5)}>${headingContent}</h${Math.min(depth + 1, 5)}>${body}${rows}${renderTechnicalText(node.sourceText || node.code)}${extra}${children}</section>`;
+  return `<section class="standard-section ${technical ? 'technical-section' : ''}" id="${esc(node.id)}"><div class="eyebrow">${esc(elementLabel(node))}${number ? ` · ${esc(number)}` : ''}</div><h${Math.min(depth + 1, 5)}>${headingContent}</h${Math.min(depth + 1, 5)}>${body}${figures}${rows}${sourceTable}${afterTable}${renderTechnicalText(node.sourceText || node.code)}${extra}${children}</section>`;
 }
 function renderAppendixItem(item) {
   const file = item.sourceFile && safeHref(item.sourceFile);
@@ -304,6 +354,7 @@ function renderDocument(content) {
   const elements = normalizedElements(content.elements || []);
   const appendices = content.appendices || content.attachments || [];
   requirementIndex = new Map(allSearchNodes(content).filter(item => (item.targetType || item.kind || item.type) === 'requirement').map(item => [item.originalLabel || item.number, item]));
+  chapterIndex = new Map(chapterNodes(content.chapters || []).filter(item => item.targetType === 'chapter').map(item => [item.originalLabel || item.number, item]));
   const outline = $('#outline');
   if (!nodes.length && !elements.length && !appendices.length) outline.innerHTML = '<p class="sidebar-empty">Struktura kapitol, požadavků a příloh čeká na ověřený import z originálního PDF.</p>';
   else {
@@ -440,6 +491,7 @@ async function selectEdition(id) {
   const selected = editions.find(item => item.id === id);
   if (!selected) return;
   currentEdition = selected;
+  document.body.dataset.edition = selected.id;
   setUrl(selected);
   renderEditionBar();
   renderEditionMetadata(selected);
