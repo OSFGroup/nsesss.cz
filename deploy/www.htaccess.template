@@ -1,0 +1,20 @@
+# Produkční veřejný web. Soukromé úložiště hlášení je mimo webroot.
+Options -Indexes
+RewriteEngine On
+RewriteRule (^|/)(\.git|\.env|\.ht[^/]*|\.svn)(/|$) - [F,L]
+
+<FilesMatch "^\.(?!well-known)">
+    Require all denied
+</FilesMatch>
+
+Header always set X-Content-Type-Options "nosniff"
+Header always set Referrer-Policy "strict-origin-when-cross-origin"
+# Revalidace zajišťuje načtení nových dat a skriptů po deployi.
+Header always set Cache-Control "no-cache, must-revalidate"
+
+<FilesMatch "\.(pdf|png|jpe?g|webp|svg)$">
+    Header always set Cache-Control "public, max-age=3600, must-revalidate"
+</FilesMatch>
+<Files "reports.php">
+    Header always set Cache-Control "no-store"
+</Files>

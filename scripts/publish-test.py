@@ -108,7 +108,9 @@ def validate(out, files):
         raise ValueError("\n".join(errors))
 
 
-def build(out, source, worktree):
+def build(out, source, worktree, profile="test"):
+    if profile not in {"test", "www"}:
+        raise ValueError("Neznámý publikační profil.")
     manifest = json.loads((ROOT / "deploy/public-files.json").read_text())
     if not isinstance(manifest, list) or len(set(manifest)) != len(manifest):
         raise ValueError("Neplatný seznam povolených souborů.")
@@ -128,7 +130,9 @@ def build(out, source, worktree):
                 mode, kind, oid = info.decode().split()
                 tree[name.decode()] = (mode, kind, oid)
         # Bind the build inputs to the identified source commit.
-        for config in ("deploy/public-files.json", "deploy/test.htaccess.template", "deploy/robots-test.txt", "scripts/publish-test.py"):
+        config_files = ("deploy/public-files.json", f"deploy/{profile}.htaccess.template",
+                        f"deploy/robots-{profile}.txt", "scripts/publish-test.py")
+        for config in config_files:
             if config not in tree or (ROOT / config).read_bytes() != git("show", f"{commit}:{config}"):
                 raise ValueError(f"{config} neodpovídá zdrojovému commitu; použijte čistý checkout.")
     out.mkdir(parents=True, exist_ok=True)
@@ -149,9 +153,9 @@ def build(out, source, worktree):
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(raw)
     validate(out, files)
-    template = (ROOT / "deploy/test.htaccess.template").read_text()
+    template = (ROOT / f"deploy/{profile}.htaccess.template").read_text()
     (out / ".htaccess").write_text(template)
-    (out / "robots.txt").write_bytes((ROOT / "deploy/robots-test.txt").read_bytes())
+    (out / "robots.txt").write_bytes((ROOT / f"deploy/robots-{profile}.txt").read_bytes())
     (out / "SOURCE-COMMIT.txt").write_text(commit + "\n")
     print(f"OK: {len(files)} souborů, zdroj {commit}")
 
@@ -159,6 +163,7 @@ def build(out, source, worktree):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", default="HEAD")
+    parser.add_argument("--profile", choices=("test", "www"), default="test")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--worktree", action="store_true", help="Pouze lokální kontrola rozpracovaných souborů")
     args = parser.parse_args()
@@ -169,10 +174,10 @@ def main():
             output = args.output.resolve()
             if output == ROOT or ROOT in output.parents:
                 raise ValueError("Výstup musí být mimo pracovní kopii.")
-            build(output, args.source, False)
+            build(output, args.source, False, args.profile)
         else:
             with tempfile.TemporaryDirectory(prefix="nsesss-publish-") as tmp:
-                build(Path(tmp), args.source, args.worktree)
+                build(Path(tmp), args.source, args.worktree, args.profile)
     except (ValueError, OSError, subprocess.CalledProcessError) as exc:
         print(f"Publikace zastavena: {exc}", file=sys.stderr)
         return 1

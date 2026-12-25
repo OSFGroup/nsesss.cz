@@ -1,0 +1,76 @@
+name: Příprava vydání pro www
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_commit:
+        description: 'Plný SHA schváleného commitu z main'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-www
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Ověření zdrojového commitu
+        env:
+          REQUESTED_SHA: ${{ inputs.source_commit }}
+          RUN_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          sha="${REQUESTED_SHA:-$RUN_SHA}"
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "Neplatný SHA"; exit 1; }
+          git merge-base --is-ancestor "$sha" origin/main
+          git checkout --detach "$sha"
+          echo "SOURCE_SHA=$sha" >> "$GITHUB_ENV"
+
+      - name: Sestavení a kontrola
+        run: |
+          set -euo pipefail
+          php --version
+          python3 scripts/publish-test.py --profile www --source "$SOURCE_SHA" --output "$RUNNER_TEMP/nsesss-export"
+          python3 scripts/test-report-endpoint.py --root "$RUNNER_TEMP/nsesss-export"
+
+      - name: Aktualizace publish/www
+        run: |
+          set -euo pipefail
+          export GIT_INDEX_FILE="$RUNNER_TEMP/publish-index"
+          out="$RUNNER_TEMP/nsesss-export"
+          git read-tree --empty
+          git -C "$out" --git-dir="$GITHUB_WORKSPACE/.git" --work-tree="$out" add -f -A -- .
+          tree="$(git write-tree)"
+          remote="$(git ls-remote --heads origin refs/heads/publish/www)"
+          parent=""
+          if [[ -n "$remote" ]]; then
+            git fetch origin refs/heads/publish/www
+            parent="$(git rev-parse FETCH_HEAD)"
+            if [[ "$(git rev-parse "$parent^{tree}")" == "$tree" ]]; then
+              echo "Publikační obsah je beze změny. Zdroj $SOURCE_SHA, publikace $parent" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          fi
+          export GIT_AUTHOR_NAME="NSESSS publish"
+          export GIT_AUTHOR_EMAIL="41898282+github-actions[bot]@users.noreply.github.com"
+          export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME"
+          export GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+          if [[ -n "$parent" ]]; then
+            commit="$(git commit-tree "$tree" -p "$parent" -m "Publish www from $SOURCE_SHA")"
+          else
+            commit="$(git commit-tree "$tree" -m "Publish www from $SOURCE_SHA")"
+          fi
+          git push origin "$commit:refs/heads/publish/www"
+          echo "Zdroj $SOURCE_SHA, publikace $commit" >> "$GITHUB_STEP_SUMMARY"
