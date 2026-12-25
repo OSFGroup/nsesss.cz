@@ -27,7 +27,7 @@ def valid_path(name):
 
 def allowed_location(name):
     p = PurePosixPath(name)
-    return ((len(p.parts) == 1 and p.suffix == ".html")
+    return (name == "api/reports.php" or (len(p.parts) == 1 and p.suffix == ".html")
             or (name.startswith("assets/css/") and p.suffix == ".css")
             or (name.startswith("assets/js/") and p.suffix == ".js")
             or (name.startswith("assets/img/") and p.suffix.lower() in {".png", ".jpg", ".jpeg", ".svg", ".webp"})

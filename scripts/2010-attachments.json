@@ -1,0 +1,37 @@
+[
+  {
+    "id": "nse-101-2010-appendix-1",
+    "targetType": "appendix",
+    "originalLabel": "1",
+    "order": 1,
+    "title": "Metadatové modely",
+    "type": "datový-model-a-metadata",
+    "files": [
+      {
+        "originalLabel": "1-I",
+        "fileName": "2009-76_VMV_-_priloha_c_1-1.pdf",
+        "sourceFile": "pdf/source/vestnik-101-2010/2009-76_VMV_-_priloha_c_1-1.pdf",
+        "title": "Část I – Metadatový model pro výměnu dokumentů a jejich metadat mezi ERMS",
+        "fileType": "PDF"
+      },
+      {
+        "originalLabel": "1-II",
+        "fileName": "2009-76_VMV_-_priloha_c_1-2.pdf",
+        "sourceFile": "pdf/source/vestnik-101-2010/2009-76_VMV_-_priloha_c_1-2.pdf",
+        "title": "Část II – Metadatový model pro předávání dokumentů a jejich metadat do archivu",
+        "fileType": "PDF"
+      }
+    ]
+  },
+  {
+    "id": "nse-101-2010-appendix-2",
+    "targetType": "appendix",
+    "originalLabel": "2",
+    "order": 2,
+    "title": "Schémata XML",
+    "type": "technické-xml-schéma",
+    "fileName": "2009-76_VMV_-_priloha_c_2.pdf",
+    "sourceFile": "pdf/source/vestnik-101-2010/2009-76_VMV_-_priloha_c_2.pdf",
+    "fileType": "PDF"
+  }
+]

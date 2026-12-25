@@ -8,6 +8,18 @@
     "extraction": "Textová vrstva PDF (PDFKit); automatický přepis není dosud kompletně vizuálně ověřen.",
     "sha256": "edf32f4a3e7234784d3091594f496fb02406f3694ed5fa277cda454045b24532"
   },
+  "publicationNotice": {
+    "title": "Oznámení Ministerstva vnitra, kterým se zveřejňuje národní standard pro elektronické systémy spisové služby",
+    "issueLabel": "VMV částka 62/2024",
+    "sourcePages": [
+      1
+    ],
+    "sourceFile": "pdf/source/vestnik-62-2024/2024-62_VMV.pdf",
+    "paragraphs": [
+      "Ministerstvo vnitra zveřejňuje na základě § 70 odst. 2 zákona č. 499/2004 Sb., o archivnictví a spisové službě a o změně některých zákonů, ve znění pozdějších předpisů (dále jen „zákon“), národní standard pro elektronické systémy spisové služby (dále jen „národní standard“).",
+      "Předkládané znění národního standardu vychází z předchozího znění s tím, že především reaguje na zákon č. 197/2024 Sb., kterým se mění zákon č. 499/2004 Sb., o archivnictví a spisové službě a o změně některých zákonů, ve znění pozdějších předpisů, zákon č. 261/2021 Sb., kterým se mění některé zákony v souvislosti s další elektronizací postupů orgánů veřejné moci, ve znění pozdějších předpisů, a zákon č. 106/1999 Sb., o svobodném přístupu k informacím, ve znění pozdějších předpisů, jeho prováděcí vyhlášku č. 200/2024 Sb., kterou se mění vyhláška č. 259/2012 Sb., o podrobnostech výkonu spisové služby, ve znění pozdějších předpisů (dále jen „vyhláška o spisové službě“) a dále opravuje některé zjevné chyby předchozího znění zveřejněného ve Věstníku Ministerstva vnitra, částka 42/2023."
+    ]
+  },
   "chapters": [
     {
       "id": "nse-62-2024-chapter-01",

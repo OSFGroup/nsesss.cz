@@ -1,3 +1,4 @@
+
 # Příklad pro hostingem spravovaný www/subdom/.htaccess, MIMO Git deploy.
 # Zachovejte existující pravidla VEDOS a ostatních subdomén.
 # Nahraďte ID a ověřte skutečnou absolutní cestu k souboru s hashem.
